@@ -1,17 +1,9 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
-  gather_facts: no
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
-
 - name: Undeploy
-  hosts: all
-  gather_facts: yes
-  become: no
+  hosts: http
+  connection: local
+  gather_facts: false
+  become: false
   vars:
     ansible_connection: local
     ansible_shell_type: sh
@@ -21,6 +13,6 @@
         name: "use"
         tasks_from: undeploy.yml
       vars:
-        portainer_admin_password: "{{ vault_service_secrets.portainer_password }}"
-        portainer_port: "{{ consul_service_meta.service_port }}"
-
+        portainer_admin_password: "{{ slm_secrets.capability.portainer_password }}"
+        portainer_port: "{{ slm.service_meta.service_port }}"
+      no_log: true

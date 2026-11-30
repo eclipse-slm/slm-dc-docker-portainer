@@ -40,7 +40,7 @@
         mode: 644
 
     - name: docker-compose up
-      community.docker.docker_compose:
+      community.docker.docker_compose_v2:
         definition: "{{ lookup('template', 'docker-compose.yml.j2') | from_yaml }}"
         project_name: "portainer"
         state: present
