@@ -1,4 +1,11 @@
 ---
+- name: "Check required variables"
+  ansible.builtin.assert:
+    that: "item.name in vars"
+    fail_msg: "Missing variable '{{ item.name }}': {{ item.description }}"
+  loop:
+    - { name: "service_id", description: "Id of the service instance, used as name of the Portainer stack." }
+
 - name: Set Portainer url
   ansible.builtin.set_fact:
     portainer_url: "https://{{ ansible_host }}:{{ portainer_port | default(portainer_port_default) }}"
