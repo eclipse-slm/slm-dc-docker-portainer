@@ -1,11 +1,7 @@
 ---
+# Only for the molecule tests (vSphere); not used by the ansible_service
 roles:
   - src: "git+https://github.com/eclipse-slm/molecule_vsphere"
     scm: git
     version: main
     name: molecule_vsphere
-
-  - src: "git+https://github.com/FabOS-AI/fabos-slm-inventory-helper.git"
-    scm: git
-    version: main
-    name: inventory_helper

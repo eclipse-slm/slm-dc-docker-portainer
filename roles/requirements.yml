@@ -1,10 +1,6 @@
 ---
 roles:
-  - src: "git+https://github.com/eclipse-slm/slm-ansible-role-inventory-helper"
-    scm: git
-    version: 1.0.0
-    name: inventory_helper
   - src: "git+https://github.com/eclipse-slm/slm-ansible-role-docker"
     scm: git
-    version: 1.0.0
+    version: 1.0.7
     name: docker

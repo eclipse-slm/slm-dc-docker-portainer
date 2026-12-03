@@ -1,17 +1,8 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
-  gather_facts: no
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
-
 - name: Install docker and portainer
-  hosts: all
-  gather_facts: yes
-  become: yes
+  hosts: ssh:winssh
+  gather_facts: true
+  become: true
   tasks:
     - name: "Include docker - install"
       ansible.builtin.include_role:
@@ -22,20 +13,25 @@
       ansible.builtin.include_role:
         name: "setup"
       vars:
-        portainer_admin_password: "{{ (vault_service_secrets | from_json).portainer_password }}"
-        portainer_port: "{{ (consul_service_meta | from_json).service_port }}"
+        portainer_admin_password: "{{ slm_secrets.capability.portainer_password }}"
+        portainer_port: "{{ slm.service_meta.service_port }}"
+      no_log: true
 
 - name: Setup Portainer (Windows-only)
-  hosts: all
+  hosts: ssh:winssh
   connection: local
-  gather_facts: no
-  become: no
+  gather_facts: false
+  become: false
   vars:
     ansible_connection: local
     ansible_shell_type: sh
   tasks:
     - name: Include setup_local_endpoint
-      when: ansible_os_family == "Windows"
+      when: ansible_os_family | default('') == "Windows"
       ansible.builtin.include_role:
         name: setup
         tasks_from: setup_local_endpoint.yml
+      vars:
+        portainer_admin_password: "{{ slm_secrets.capability.portainer_password }}"
+        portainer_port: "{{ slm.service_meta.service_port }}"
+      no_log: true
