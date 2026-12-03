@@ -13,8 +13,8 @@ through the Portainer API.
   (HTTPS, mapped to 9443 in the container) and on port 8000; both ports are opened in the firewall (iptables on Linux,
   Windows firewall on Windows). The admin password is written to the password file of Portainer (`/opt/portainer/data`
   on Linux). On Windows, the playbook also creates the local Docker endpoint `primary` through the Portainer API.
-* **Uninstall** (`uninstall.yml`, groups `ssh`, `winssh`): removes the firewall rules of Portainer (on Windows also the
-  Portainer stack and its data) and uninstalls Docker.
+* **Uninstall** (`uninstall.yml`, groups `ssh`, `winssh`): removes the firewall rules of Portainer, stops and removes
+  the Portainer container and deletes its data (`/opt/portainer` on Linux), and uninstalls Docker.
 * **Deploy / update / undeploy** (`deploy.yml`, `update.yml`, `undeploy.yml`, group `http`): run on the Ansible
   controller (`connection: local`) and call the Portainer API at `https://<ansible_host>:<service port>` as user
   `admin` (TLS certificate not verified). They create, update (pulling the images) or delete the stack named
