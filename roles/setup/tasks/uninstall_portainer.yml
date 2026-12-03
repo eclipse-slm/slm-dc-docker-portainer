@@ -21,12 +21,22 @@
         portainer_password_file_path: "{{ portainer_password_file_path_linux }}"
         portainer_local_endpoint_url: "{{ portainer_local_endpoint_url_linux }}"
 
-    - name: "Delete portainer's data folder"
+    - name: "Get infos about portainer's folder"
+      ansible.builtin.stat:
+        path: "{{ portainer_password_file_path }}"
+      register: portainer_folder_info
+
+    - name: "Stop and remove the portainer containers (Linux)"
+      when: portainer_folder_info.stat.exists
+      community.docker.docker_compose_v2:
+        definition: "{{ lookup('template', 'docker-compose.yml.j2') | from_yaml }}"
+        project_name: "portainer"
+        state: absent
+
+    - name: "Delete portainer's folder"
       ansible.builtin.file:
         path: "{{ portainer_password_file_path }}"
-        state: directory
-        mode: 644
-        recurse: yes
+        state: absent
 
 - name: Uninstall Portainer on Windows
   when: ansible_os_family == "Windows"
