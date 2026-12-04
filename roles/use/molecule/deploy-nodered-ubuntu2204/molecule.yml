@@ -2,7 +2,7 @@
 dependency:
   name: galaxy
 driver:
-  name: delegated
+  name: default  # molecule >= 6: the former "delegated" driver
 platforms:
   - name: nodered-nodered
     template_name: ubuntu-22-04-docker
