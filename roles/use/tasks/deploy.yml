@@ -60,7 +60,9 @@
 - name: Create docker-compose stack
   when: stack | length == 0
   ansible.builtin.uri:
-    url: "{{ portainer_url }}/api/stacks?type=2&method=string&endpointId={{ portainer_endpoint.Id }}"
+    # Portainer >= 2.19 (the image portainer/portainer-ce is not pinned); the former POST /api/stacks?type=2&method=string
+    # answers 405 since its removal
+    url: "{{ portainer_url }}/api/stacks/create/standalone/string?endpointId={{ portainer_endpoint.Id }}"
     method: POST
     headers:
       Authorization: "Bearer {{ get_jwt_token_response.json.jwt }}"

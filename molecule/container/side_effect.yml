@@ -1,0 +1,153 @@
+---
+# Runs deploy.yml and undeploy.yml (the DEPLOY and UNDEPLOY actions, connection http: the plays run on the execution
+# environment and call the Portainer API of the resource) with the compose stack of extra-vars.yml and uninstall.yml
+# (the UNINSTALL action) and verifies the state after each of them.
+- name: Add the resource as http host
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Read the address of the platform container
+      ansible.builtin.command: docker inspect {{ groups['ssh'][0] }}
+      register: platform_container
+      changed_when: false
+
+    - name: Add the http host (ansible_host is the address of the resource, as in the SLM)
+      ansible.builtin.add_host:
+        name: "{{ groups['ssh'][0] }}-http"
+        groups: http
+        ansible_host: >-
+          {{ (platform_container.stdout | from_json)[0].NetworkSettings.Networks.values()
+             | map(attribute='IPAddress') | select | first }}
+
+- name: Deploy
+  ansible.builtin.import_playbook: ../../deploy.yml
+
+- name: Verify deploy
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the containers of the stack
+      ansible.builtin.command: >-
+        docker ps --filter label=com.docker.compose.project={{ service_id }}
+        --format '{{ '{{' }}.Names{{ '}}' }} {{ '{{' }}.State{{ '}}' }}'
+      register: stack_containers
+      changed_when: false
+      until: stack_containers.stdout is search(' running$')
+      retries: 30
+      delay: 2
+
+    - name: The service answers on the published port
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/
+        return_content: true
+      register: web
+      until: web.status == 200
+      retries: 15
+      delay: 2
+
+    - name: The service returns its content
+      ansible.builtin.assert:
+        that: web.content | trim == "molecule"
+
+- name: Verify the stack in Portainer
+  hosts: http
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_connection: local
+  tasks:
+    - name: Log in to Portainer
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}:9443/api/auth"
+        method: POST
+        body_format: json
+        body:
+          username: admin
+          password: "{{ slm_secrets.capability.portainer_password }}"
+        validate_certs: false
+      register: portainer_auth
+      no_log: true
+
+    - name: Read the stacks
+      ansible.builtin.uri:
+        url: "https://{{ ansible_host }}:9443/api/stacks"
+        headers:
+          Authorization: "Bearer {{ portainer_auth.json.jwt }}"
+        validate_certs: false
+      register: portainer_stacks
+
+    - name: Portainer knows the stack
+      ansible.builtin.assert:
+        that: portainer_stacks.json | selectattr('Name', 'equalto', service_id) | list | length == 1
+        fail_msg: "{{ portainer_stacks.json | map(attribute='Name') | list }}"
+
+- name: Undeploy
+  ansible.builtin.import_playbook: ../../undeploy.yml
+
+- name: Verify undeploy
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the containers of the stack
+      ansible.builtin.command: docker ps -a -q --filter label=com.docker.compose.project={{ service_id }}
+      register: stack_containers
+      changed_when: false
+      until: stack_containers.stdout_lines | length == 0
+      retries: 30
+      delay: 2
+
+    - name: Port 8080 is closed
+      ansible.builtin.wait_for:
+        port: 8080
+        state: stopped
+        timeout: 30
+
+- name: Uninstall
+  ansible.builtin.import_playbook: ../../uninstall.yml
+
+- name: Verify uninstall
+  hosts: ssh
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Read the removed paths
+      ansible.builtin.stat:
+        path: /opt/portainer
+      register: portainer_dir
+
+    - name: The Portainer folder is removed
+      ansible.builtin.assert:
+        that: not portainer_dir.stat.exists
+
+    - name: Read the INPUT chain
+      ansible.builtin.command: iptables -S INPUT
+      register: input_chain
+      changed_when: false
+      failed_when: false
+
+    - name: Firewall rules for the ports 8000 and 9443 are removed
+      ansible.builtin.assert:
+        that: input_chain.stdout is not search('--dport (8000|9443) ')
+        fail_msg: "{{ input_chain.stdout_lines }}"
+
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: docker-ce, docker-ce-cli and containerd.io are removed
+      ansible.builtin.assert:
+        that: ansible_facts.packages.keys() | intersect(['docker-ce', 'docker-ce-cli', 'containerd.io']) | length == 0
+        fail_msg: "still installed: {{ ansible_facts.packages.keys() | intersect(['docker-ce', 'docker-ce-cli', 'containerd.io']) }}"
+
+    - name: Look for a running dockerd (no procps in the minimal EL images)
+      ansible.builtin.shell: grep -lx dockerd /proc/[0-9]*/comm
+      register: dockerd_process
+      changed_when: false
+      failed_when: dockerd_process.rc not in [0, 1]
+
+    - name: The Docker daemon is stopped
+      ansible.builtin.assert:
+        that: dockerd_process.rc == 1
+        fail_msg: "dockerd still runs: {{ dockerd_process.stdout_lines }}"

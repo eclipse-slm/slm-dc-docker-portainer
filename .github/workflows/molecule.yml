@@ -1,0 +1,32 @@
+# Molecule container tests (molecule/container) with the shared workflow of Eclipse SLM: builds the execution environment
+# of this commit plus its molecule variant and runs install -> verify -> deploy -> verify -> undeploy -> verify ->
+# uninstall -> verify in a privileged systemd container per platform (Docker in Docker: dockerd and Portainer run inside
+# that container; see the test matrix in README.md). The role docker supports CentOS but not AlmaLinux, so the RHEL
+# family is tested with CentOS Stream.
+name: Molecule container tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # weekly (Monday 04:17 UTC): detects breakage caused by updated distribution images, packages or Portainer releases
+    - cron: '17 4 * * 1'
+
+jobs:
+  molecule:
+    uses: eclipse-slm/slm/.github/workflows/molecule-container-test.yml@develop
+    with:
+      image: ansible-ee-docker-portainer
+      scenario: container
+      platforms: >-
+        [{"name": "ubuntu2204", "image": "ubuntu:22.04"},
+         {"name": "ubuntu2404", "image": "ubuntu:24.04"},
+         {"name": "ubuntu2604", "image": "ubuntu:26.04"},
+         {"name": "debian12", "image": "debian:12"},
+         {"name": "debian13", "image": "debian:13"},
+         {"name": "centos9", "image": "quay.io/centos/centos:stream9"},
+         {"name": "centos10", "image": "quay.io/centos/centos:stream10"}]
+    permissions:
+      contents: read

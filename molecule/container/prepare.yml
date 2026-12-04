@@ -1,0 +1,31 @@
+---
+# Makes the minimal container look like a typical server:
+# - the distribution images contain /usr/sbin/policy-rc.d (exit 101), which keeps package installations from starting
+#   services; the role docker relies on the maintainer scripts of docker-ce to start the daemon on Debian/Ubuntu, so
+#   the file is removed;
+# - the Python libraries the modules need on the target and server/cloud images have (dependencies of cloud-init) are
+#   installed: PyYAML and requests (community.docker.docker_compose_v2 of the role setup, which starts and removes
+#   Portainer) on the Debian family, where the role docker installs neither of them, and packaging (pip module of the
+#   role docker on CentOS).
+- name: Prepare
+  hosts: ssh
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Remove /usr/sbin/policy-rc.d
+      ansible.builtin.file:
+        path: /usr/sbin/policy-rc.d
+        state: absent
+
+    - name: Install PyYAML and requests (Debian family)
+      ansible.builtin.apt:
+        name:
+          - python3-yaml
+          - python3-requests
+        update_cache: true
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Install packaging (RedHat family)
+      ansible.builtin.dnf:
+        name: python3-packaging
+      when: ansible_facts['os_family'] == "RedHat"
