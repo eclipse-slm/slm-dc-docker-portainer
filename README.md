@@ -121,7 +121,7 @@ The playbooks of this capability run in their own execution environment image
   `roles/requirements.yml`.
 
 The image is built by the workflow `.github/workflows/build-execution-environment.yml` (reusable workflow of
-`eclipse-slm/slm`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-docker-portainer:X.Y.Z`, the
+`eclipse-slm/slm-ansible-service`): a tag `X.Y.Z` builds and pushes `ghcr.io/eclipse-slm/ansible-ee-docker-portainer:X.Y.Z`, the
 branch `main` builds `:main`, pull requests only build. `capability.json` references the image as
 `ghcr.io/eclipse-slm/ansible-ee-docker-portainer:${capability.version}`, i.e. with the tag the capability is imported
 from.
@@ -181,8 +181,8 @@ Jenkins only after its merge (the pull request build of the image in GitHub Acti
 Credentials: `VSPHERE_HOSTNAME` (Jenkins environment) and `jenkins_infra_account`. Jenkins does not report its results
 to GitHub.
 
-Approach and limits: `ansible_service/ee/README.md` (section *Molecule tests*) in
-[eclipse-slm/slm](https://github.com/eclipse-slm/slm).
+Approach and limits: `ee/README.md` (section *Molecule tests*) in
+[eclipse-slm/slm-ansible-service](https://github.com/eclipse-slm/slm-ansible-service).
 
 ### Test matrix
 

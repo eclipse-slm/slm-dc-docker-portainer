@@ -6,8 +6,8 @@
 #   MOLECULE_IMAGE=debian:13 MOLECULE_PLATFORM_NAME=debian13 molecule test -s container
 # Runs in the test image of the capability (ghcr.io/eclipse-slm/ansible-ee-docker-portainer:<tag>-molecule), so
 # ansible-core, the collections, the role docker and all Python packages are those of the execution environment the SLM
-# uses; nothing is installed at test time. CI: .github/workflows/molecule.yml. Based on the template in eclipse-slm/slm
-# ansible_service/ee/molecule/scenario/.
+# uses; nothing is installed at test time. CI: .github/workflows/molecule.yml. Based on the template in eclipse-slm/slm-ansible-service
+# ee/molecule/scenario/.
 dependency:
   name: galaxy
   enabled: false
