@@ -1,0 +1,27 @@
+---
+# Extra vars of the test jobs, as the SLM passes them: the config parameters of INSTALL (portainer_password as secret,
+# service_port as service meta), the id of the service instance (the Portainer stack name) and the compose file of the
+# service offering for deploy.yml / undeploy.yml (a web server with a named volume and an own network).
+slm:
+  service_meta:
+    service_port: 9443
+slm_secrets:
+  capability:
+    portainer_password: molecule-test-password
+service_id: 0c6d3a52-0000-4000-8000-0000000050a1
+docker_compose_file:
+  services:
+    web:
+      image: busybox:1.37
+      command: ["sh", "-c", "echo molecule > /www/index.html && exec httpd -f -p 8080 -h /www"]
+      ports:
+        - "8080:8080"
+      restart: always
+      volumes:
+        - www:/www
+      networks:
+        - backend
+  volumes:
+    www: {}
+  networks:
+    backend: {}

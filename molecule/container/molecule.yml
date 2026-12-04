@@ -1,0 +1,60 @@
+---
+# Container scenario: runs install.yml (Docker CE and Portainer), deploys and undeploys a small compose stack through the
+# Portainer API with deploy.yml / undeploy.yml, runs uninstall.yml and verifies each step, in a privileged systemd
+# container of one distribution (Docker in Docker: dockerd and Portainer run inside the container). The distribution is
+# selected with environment variables (default Ubuntu 24.04), e.g.
+#   MOLECULE_IMAGE=debian:13 MOLECULE_PLATFORM_NAME=debian13 molecule test -s container
+# Runs in the test image of the capability (ghcr.io/eclipse-slm/ansible-ee-docker-portainer:<tag>-molecule), so
+# ansible-core, the collections, the role docker and all Python packages are those of the execution environment the SLM
+# uses; nothing is installed at test time. CI: .github/workflows/molecule.yml. Based on the template in eclipse-slm/slm
+# ansible_service/ee/molecule/scenario/.
+dependency:
+  name: galaxy
+  enabled: false
+
+driver:
+  name: docker
+
+platforms:
+  - name: "${MOLECULE_PLATFORM_NAME:-ubuntu2404}"
+    image: "${MOLECULE_IMAGE:-ubuntu:24.04}"
+    dockerfile: Dockerfile.j2
+    pre_build_image: false
+    # systemd as PID 1 on cgroup v2: privileged, host cgroup namespace, writable cgroup filesystem
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /tmp
+      # Docker in Docker: the overlayfs snapshotter cannot use the overlay filesystem of the container as upper layer
+      - /var/lib/containerd:exec
+      - /var/lib/docker:exec
+    override_command: false
+    groups:
+      - ssh
+
+ansible:
+  env:
+    ANSIBLE_FORCE_COLOR: "1"
+  executor:
+    args:
+      # extra vars as the SLM passes them (portainer_password, service_port, service_id, docker_compose_file)
+      ansible_playbook:
+        - -e
+        - "@${MOLECULE_SCENARIO_DIRECTORY}/extra-vars.yml"
+  playbooks:
+    converge: ../../install.yml
+    side_effect: side_effect.yml
+
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - verify
+    - side_effect
+    - destroy

@@ -2,7 +2,7 @@
 dependency:
   name: galaxy
 driver:
-  name: delegated
+  name: default  # molecule >= 6: the former "delegated" driver
 platforms:
   - name: win10-winrm
     template_name: windows-10-docker

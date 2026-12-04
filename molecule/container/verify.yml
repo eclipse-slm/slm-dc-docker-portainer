@@ -1,0 +1,70 @@
+---
+# After install.yml: Docker CE is installed, the daemon runs and is enabled, Portainer runs and accepts the admin
+# password of the INSTALL action on the service port.
+- name: Verify install
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: docker-ce, docker-ce-cli and containerd.io are installed
+      ansible.builtin.assert:
+        that: "['docker-ce', 'docker-ce-cli', 'containerd.io'] | difference(ansible_facts.packages.keys()) | length == 0"
+        fail_msg: "missing: {{ ['docker-ce', 'docker-ce-cli', 'containerd.io'] | difference(ansible_facts.packages.keys()) }}"
+
+    - name: Read the service state
+      ansible.builtin.systemd_service:
+        name: docker
+      register: docker_service
+
+    - name: Service docker is active and enabled
+      ansible.builtin.assert:
+        that:
+          - docker_service.status.ActiveState == "active"
+          - docker_service.status.UnitFileState == "enabled"
+
+    - name: Read the server version
+      ansible.builtin.command: docker version --format '{{ '{{' }}.Server.Version{{ '}}' }}'
+      register: docker_version
+      changed_when: false
+
+    - name: Read the containers of the compose project portainer
+      ansible.builtin.command: >-
+        docker ps --filter label=com.docker.compose.project=portainer
+        --format '{{ '{{' }}.Image{{ '}}' }} {{ '{{' }}.State{{ '}}' }}'
+      register: portainer_containers
+      changed_when: false
+
+    - name: Portainer runs
+      ansible.builtin.assert:
+        that: portainer_containers.stdout is search('^portainer/portainer-ce\\S* running$', multiline=true)
+        fail_msg: "{{ portainer_containers.stdout_lines }}"
+
+    - name: Portainer accepts the admin password on the service port
+      ansible.builtin.uri:
+        url: https://127.0.0.1:9443/api/auth
+        method: POST
+        body_format: json
+        body:
+          username: admin
+          password: "{{ slm_secrets.capability.portainer_password }}"
+        validate_certs: false
+      register: portainer_auth
+      until: portainer_auth.status == 200
+      retries: 30
+      delay: 2
+      no_log: true
+
+    - name: Read the INPUT chain
+      ansible.builtin.command: iptables -S INPUT
+      register: input_chain
+      changed_when: false
+
+    - name: Firewall rules for the ports 8000 and 9443 exist
+      ansible.builtin.assert:
+        that:
+          - input_chain.stdout is search('--dport 8000 -j ACCEPT')
+          - input_chain.stdout is search('--dport 9443 -j ACCEPT')
+        fail_msg: "{{ input_chain.stdout_lines }}"
