@@ -1,6 +1,6 @@
 ---
 - name: Install Portainer on Linux
-  when: ansible_os_family != "Windows"
+  when: ansible_facts['os_family'] != "Windows"
   block:
     - name: "Add iptable rule for portainer ports"
       ansible.builtin.iptables:
@@ -47,7 +47,7 @@
 
 
 - name: Install Portainer on Windows
-  when: ansible_os_family == "Windows"
+  when: ansible_facts['os_family'] == "Windows"
   block:
     - name: Add firewall rule for ports
       community.windows.win_firewall_rule:

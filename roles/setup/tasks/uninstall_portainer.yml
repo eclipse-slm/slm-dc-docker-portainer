@@ -1,6 +1,6 @@
 ---
 - name: Uninstall Portainer on Linux
-  when: ansible_os_family != "Windows"
+  when: ansible_facts['os_family'] != "Windows"
   block:
     - name: "Remove iptable rule for portainer ports"
       ansible.builtin.iptables:
@@ -39,7 +39,7 @@
         state: absent
 
 - name: Uninstall Portainer on Windows
-  when: ansible_os_family == "Windows"
+  when: ansible_facts['os_family'] == "Windows"
   block:
     - name: "Remove firewall rule for ports"
       community.windows.win_firewall_rule:
