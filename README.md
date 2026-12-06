@@ -114,8 +114,9 @@ Get the collections and roles in one of two ways:
 The playbooks of this capability run in their own execution environment image
 `ghcr.io/eclipse-slm/ansible-ee-docker-portainer`, defined in the directory `execution-environment/`:
 
-- `Dockerfile`: starts from the Eclipse SLM base image `ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` (pinned via
-  `ARG BASE_IMAGE`; the base image is versioned independently of the SLM) and installs the files below; nothing is installed at job start.
+- `Dockerfile`: starts from the Eclipse SLM base image `ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1`
+  (ansible-core 2.22, Python 3.13; pinned via `ARG BASE_IMAGE`; the base image is versioned independently of the SLM)
+  and installs the files below; nothing is installed at job start.
 - `requirements.txt` (Python packages), `requirements.yml` (collections), `roles.yml` (roles): exactly what the
   playbooks of this repository need. Keep them in sync with `collections/requirements.yml` and
   `roles/requirements.yml`.
@@ -125,6 +126,11 @@ The image is built by the workflow `.github/workflows/build-execution-environmen
 branch `main` builds `:main`, pull requests only build. `capability.json` references the image as
 `ghcr.io/eclipse-slm/ansible-ee-docker-portainer:${capability.version}`, i.e. with the tag the capability is imported
 from.
+
+ansible-core 2.22 requires **Python 3.9 or newer on the target hosts**. Hosts whose system Python is older (Ubuntu
+20.04 and 18.04, CentOS 8 and 7) need a newer Python (e.g. built by the role `slm-ansible-role-python`) and
+`ansible_python_interpreter` pointing to it. Capability versions up to 1.1.x run on the base image
+`ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` (ansible-core 2.17, Python 3.7 or newer on the targets).
 
 ## Tests
 
@@ -207,7 +213,7 @@ Approach and limits: `ee/README.md` (section *Molecule tests*) in
 | 1.3.0 | 1.0.0 | – | executed by AWX | – |
 | 1.4.0 | 1.0.0 | – | executed by AWX | – |
 | 1.5.0 | 1.1.0 | 1.0 | executed by the `ansible_service` | – |
-| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service` | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13, CentOS Stream 9/10; Jenkins VMs (see [Test matrix](#test-matrix)) |
+| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service`; ansible-core 2.22 (targets need Python >= 3.9) | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13, CentOS Stream 9/10; Jenkins VMs (see [Test matrix](#test-matrix)) |
 
 From SLM 1.5.0 on, compatibility follows the playbook contract (`playbookContract` in `capability.json`): the major
 version must equal the SLM's and the minor version must not be greater than the SLM's; the SLM rejects incompatible

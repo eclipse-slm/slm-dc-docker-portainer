@@ -27,7 +27,7 @@
     ansible_shell_type: sh
   tasks:
     - name: Include setup_local_endpoint
-      when: ansible_os_family == "Windows"
+      when: ansible_facts['os_family'] == "Windows"
       ansible.builtin.include_role:
         name: setup
         tasks_from: setup_local_endpoint.yml
