@@ -127,10 +127,12 @@ branch `main` builds `:main`, pull requests only build. `capability.json` refere
 `ghcr.io/eclipse-slm/ansible-ee-docker-portainer:${capability.version}`, i.e. with the tag the capability is imported
 from.
 
-ansible-core 2.22 requires **Python 3.9 or newer on the target hosts**. Hosts whose system Python is older (Ubuntu
-20.04 and 18.04, CentOS 8 and 7) need a newer Python (e.g. built by the role `slm-ansible-role-python`) and
-`ansible_python_interpreter` pointing to it. Capability versions up to 1.1.x run on the base image
-`ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` (ansible-core 2.17, Python 3.7 or newer on the targets).
+ansible-core 2.22 requires **Python 3.9 or newer on the target hosts**. Supported targets are Ubuntu 22.04 / 24.04 /
+26.04, Debian 12 / 13, CentOS Stream 9 / 10 and Windows 10 (Docker Desktop). Ubuntu 20.04 and 18.04 and CentOS 8 and 7
+are no longer supported (system Python older than 3.9) and are no longer tested; at your own risk they can still be used
+with a newer Python (e.g. built by the role `slm-ansible-role-python`) and `ansible_python_interpreter` pointing to it.
+Capability versions up to 1.1.x run on the base image `ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` (ansible-core 2.17,
+Python 3.7 or newer on the targets).
 
 ## Tests
 
@@ -197,12 +199,12 @@ Approach and limits: `ee/README.md` (section *Molecule tests*) in
 | Ubuntu 26.04 | ✓ `ubuntu:26.04` | – |
 | Ubuntu 24.04 | ✓ `ubuntu:24.04` | – |
 | Ubuntu 22.04 | ✓ `ubuntu:22.04` | ✓ (+ Node-RED stack) |
-| Ubuntu 20.04, 18.04 | – (end of life, systemd not reliable in containers on cgroup v2) | ✓ |
+| Ubuntu 20.04, 18.04 | – (not supported: system Python < 3.9) | – (not supported: system Python < 3.9; scenarios remain, not run) |
 | Debian 13 | ✓ `debian:13` | – |
 | Debian 12 | ✓ `debian:12` | – |
 | CentOS Stream 10 | ✓ `quay.io/centos/centos:stream10` | – |
 | CentOS Stream 9 | ✓ `quay.io/centos/centos:stream9` | – |
-| CentOS 8, 7 | – (end of life, systemd not reliable in containers on cgroup v2) | ✓ |
+| CentOS 8, 7 | – (not supported: system Python < 3.9) | – (not supported: system Python < 3.9; scenarios remain, not run) |
 | AlmaLinux / other RHEL compatibles | – (rejected by the role `docker`, which only accepts CentOS) | – |
 | Windows 10 | – (no Windows containers) | ✓ (`win10-ssh`) |
 

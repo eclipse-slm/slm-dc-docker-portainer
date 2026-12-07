@@ -1,6 +1,7 @@
 ---
 # After install.yml: Docker CE is installed, the daemon runs and is enabled, Portainer runs and accepts the admin
-# password of the INSTALL action on the service port.
+# password of the INSTALL action on the service port; the data folder and the password file of Portainer have the
+# modes 0755 / 0644.
 - name: Verify install
   hosts: ssh
   gather_facts: false
@@ -56,6 +57,21 @@
       retries: 30
       delay: 2
       no_log: true
+
+    - name: Read the data folder and the password file of Portainer
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /opt/portainer/data
+        - /opt/portainer/data/password
+      register: portainer_files
+
+    - name: Data folder has mode 0755, password file has mode 0644
+      ansible.builtin.assert:
+        that:
+          - portainer_files.results[0].stat.mode == '0755'
+          - portainer_files.results[1].stat.mode == '0644'
+        fail_msg: "{{ portainer_files.results | map(attribute='stat.mode') | list }}"
 
     - name: Read the INPUT chain
       ansible.builtin.command: iptables -S INPUT

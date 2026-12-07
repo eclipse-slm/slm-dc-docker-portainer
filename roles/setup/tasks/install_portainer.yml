@@ -30,14 +30,14 @@
       ansible.builtin.file:
         path: "{{ portainer_password_file_path }}/data"
         state: directory
-        mode: 644
+        mode: "0755"
         recurse: yes
 
     - name: "Copy password file"
       ansible.builtin.template:
         src: portainer_password.j2
         dest: "{{ portainer_password_file_path }}/data/password"
-        mode: 644
+        mode: "0644"
 
     - name: docker-compose up
       community.docker.docker_compose_v2:
