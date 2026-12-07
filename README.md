@@ -7,7 +7,7 @@ through the Portainer API.
 ## Description
 
 * **Install** (`install.yml`, groups `ssh`, `winssh`): installs Docker with the role
-  [`docker`](https://github.com/eclipse-slm/slm-ansible-role-docker) (version 1.0.7, see `roles/requirements.yml`;
+  [`docker`](https://github.com/eclipse-slm/slm-ansible-role-docker) (version 1.0.11, see `roles/requirements.yml`;
   Ubuntu, Debian, Raspbian, CentOS, Windows 10 with Docker Desktop) and starts the container `portainer/portainer-ce`
   (Compose project `portainer`) with the role `setup` of this repository. Portainer listens on the service port
   (HTTPS, mapped to 9443 in the container) and on port 8000; both ports are opened in the firewall (iptables on Linux,
