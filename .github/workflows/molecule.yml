@@ -19,7 +19,7 @@ jobs:
   molecule:
     uses: eclipse-slm/slm-ansible-service/.github/workflows/molecule-container-test.yml@main
     with:
-      image: ansible-ee-docker-portainer
+      image: ghcr.io/eclipse-slm/ansible-ee-docker-portainer
       scenario: container
       platforms: >-
         [{"name": "ubuntu2204", "image": "ubuntu:22.04"},
