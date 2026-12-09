@@ -31,3 +31,17 @@ jobs:
          {"name": "centos10", "image": "quay.io/centos/centos:stream10"}]
     permissions:
       contents: read
+
+  # Docker installed before the capability (also the state of hosts installed with capability versions before the
+  # marker file): uninstall.yml must keep Docker. One platform per package family is enough, the logic is generic.
+  molecule-docker-preinstalled:
+    uses: eclipse-slm/slm-ansible-service/.github/workflows/molecule-container-test.yml@main
+    with:
+      image: ghcr.io/eclipse-slm/ansible-ee-docker-portainer
+      scenario: container-docker-preinstalled
+      platforms: >-
+        [{"name": "ubuntu2404", "image": "ubuntu:24.04"},
+         {"name": "debian13", "image": "debian:13"},
+         {"name": "centos10", "image": "quay.io/centos/centos:stream10"}]
+    permissions:
+      contents: read

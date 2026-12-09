@@ -11,7 +11,8 @@
       vars:
         portainer_port: "{{ slm.service_meta.service_port | default(9443) }}"
 
+    # removes Docker only if the install of this capability installed it (see roles/setup/tasks/uninstall_docker.yml)
     - name: "Include docker - uninstall"
       ansible.builtin.include_role:
-        name: "docker"
-        tasks_from: uninstall.yml
+        name: "setup"
+        tasks_from: uninstall_docker.yml

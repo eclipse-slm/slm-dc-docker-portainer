@@ -13,8 +13,15 @@ through the Portainer API.
   (HTTPS, mapped to 9443 in the container) and on port 8000; both ports are opened in the firewall (iptables on Linux,
   Windows firewall on Windows). The admin password is written to the password file of Portainer (`/opt/portainer/data`
   on Linux). On Windows, the playbook also creates the local Docker endpoint `primary` through the Portainer API.
+  If Docker is not on the host yet (no `dockerd` / `docker` in the PATH; on Windows no `docker` and no Docker Desktop),
+  the install writes the marker file `/var/lib/slm/docker-portainer/docker-installed-by-capability`
+  (`C:\ProgramData\slm\docker-portainer\docker-installed-by-capability` on Windows) before it installs Docker; a
+  Docker installation that was on the host before is used as it is and not marked.
 * **Uninstall** (`uninstall.yml`, groups `ssh`, `winssh`): removes the firewall rules of Portainer, stops and removes
-  the Portainer container and deletes its data (`/opt/portainer` on Linux), and uninstalls Docker.
+  the Portainer container and deletes its data (`/opt/portainer` on Linux). It uninstalls Docker and removes the marker
+  file only if the marker file exists, i.e. if the install of the capability installed Docker; otherwise Docker and
+  all other containers are kept. Hosts installed with capability versions up to 2.0.1 have no marker file, so their
+  Docker is kept (remove it by hand if it is no longer needed, or create the marker file before the uninstall).
 * **Deploy / update / undeploy** (`deploy.yml`, `update.yml`, `undeploy.yml`, group `http`): run on the Ansible
   controller (`connection: local`) and call the Portainer API at `https://<ansible_host>:<service port>` as user
   `admin` (TLS certificate not verified). They create, update (pulling the images) or delete the stack named
@@ -158,7 +165,12 @@ Docker: the Docker daemon and Portainer run inside that container)
    the container of the stack `<service_id>` runs and answers on the published port 8080, Portainer lists the stack,
 3. `undeploy.yml` (the `UNDEPLOY` action) and verify: the containers of the stack are removed, the port is closed,
 4. `uninstall.yml` (the `UNINSTALL` action) and verify: `/opt/portainer` and the iptables rules removed, Docker packages
-   removed, no `dockerd` running.
+   removed, no `dockerd` running, the marker file (written by the install, which installed Docker) removed.
+
+A second scenario, `molecule/container-docker-preinstalled` (Ubuntu 24.04, Debian 13, CentOS Stream 10), installs
+Docker with the role `docker` and starts an unrelated container in `prepare.yml`, then runs `install.yml` (verify as
+above, but no marker file) and `uninstall.yml` and verifies that Portainer is removed while the Docker packages, the
+running `docker` service and the unrelated container are kept.
 
 `molecule/container/prepare.yml` makes the container look like a typical server: `/usr/sbin/policy-rc.d` of the
 distribution images removed (it keeps the docker-ce packages from starting the daemon, which the role `docker` relies on

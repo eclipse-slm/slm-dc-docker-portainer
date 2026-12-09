@@ -1,0 +1,47 @@
+---
+# Uninstalls Docker with the role docker, but only if the install of this capability installed it (marker file written
+# by install_docker.yml); then the marker file is removed. Without the marker Docker is kept: it was on the host before
+# the capability, or the capability was installed by a version that did not write the marker yet.
+- name: Read the marker file (Linux)
+  when: ansible_facts['os_family'] != "Windows"
+  ansible.builtin.stat:
+    path: "{{ setup_docker_marker_file_linux }}"
+  register: setup_docker_marker_linux
+
+- name: Read the marker file (Windows)
+  when: ansible_facts['os_family'] == "Windows"
+  ansible.windows.win_stat:
+    path: "{{ setup_docker_marker_file_win }}"
+  register: setup_docker_marker_win
+
+- name: Decide whether Docker is removed
+  ansible.builtin.set_fact:
+    setup_docker_installed_by_capability: >-
+      {{ (setup_docker_marker_win if ansible_facts['os_family'] == "Windows" else setup_docker_marker_linux).stat.exists }}
+
+- name: Keep Docker
+  when: not setup_docker_installed_by_capability | bool
+  ansible.builtin.debug:
+    msg: >-
+      Docker is kept: it was not installed by this capability (no marker file
+      {{ setup_docker_marker_file_win if ansible_facts['os_family'] == "Windows" else setup_docker_marker_file_linux }}).
+
+- name: Uninstall Docker and remove the marker file
+  when: setup_docker_installed_by_capability | bool
+  block:
+    - name: Uninstall Docker
+      ansible.builtin.include_role:
+        name: docker
+        tasks_from: uninstall.yml
+
+    - name: Remove the marker file (Linux)
+      when: ansible_facts['os_family'] != "Windows"
+      ansible.builtin.file:
+        path: "{{ setup_docker_marker_file_linux }}"
+        state: absent
+
+    - name: Remove the marker file (Windows)
+      when: ansible_facts['os_family'] == "Windows"
+      ansible.windows.win_file:
+        path: "{{ setup_docker_marker_file_win }}"
+        state: absent
