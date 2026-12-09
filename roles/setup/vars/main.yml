@@ -1,2 +1,7 @@
 ---
 # vars file for setup
+
+setup_docker_marker_content: |
+  Docker was installed by the Eclipse SLM capability Portainer (slm-dc-docker-portainer).
+  Uninstalling the capability removes Docker and this file. Delete this file to keep Docker when the capability is
+  uninstalled.

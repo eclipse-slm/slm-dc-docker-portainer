@@ -1,0 +1,74 @@
+---
+# Installs Docker with the role docker. If Docker is not on the host yet, a marker file is written first, which tells the
+# uninstall (uninstall_docker.yml) that this capability installed Docker and may remove it. A Docker installation that
+# was on the host before the capability is never marked and is therefore kept by the uninstall. The marker is written
+# before the role docker runs, so a failed install leaves a partial installation the uninstall may still remove, and a
+# repeated install keeps an existing marker.
+- name: Mark a Docker installation of this capability (Linux)
+  when: ansible_facts['os_family'] != "Windows"
+  block:
+    - name: Read the marker file
+      ansible.builtin.stat:
+        path: "{{ setup_docker_marker_file_linux }}"
+      register: setup_docker_marker
+
+    - name: Look for an existing Docker installation (dockerd or docker in the PATH)
+      when: not setup_docker_marker.stat.exists
+      ansible.builtin.shell: command -v dockerd || command -v docker
+      register: setup_docker_existing
+      changed_when: false
+      failed_when: false
+
+    - name: Write the marker file (Docker is not installed yet)
+      when:
+        - setup_docker_existing is not skipped
+        - setup_docker_existing.rc != 0
+      block:
+        - name: Create the folder of the marker file
+          ansible.builtin.file:
+            path: "{{ setup_docker_marker_file_linux | dirname }}"
+            state: directory
+            mode: "0755"
+
+        - name: Write the marker file
+          ansible.builtin.copy:
+            dest: "{{ setup_docker_marker_file_linux }}"
+            content: "{{ setup_docker_marker_content }}"
+            mode: "0644"
+
+- name: Mark a Docker installation of this capability (Windows)
+  when: ansible_facts['os_family'] == "Windows"
+  block:
+    - name: Read the marker file
+      ansible.windows.win_stat:
+        path: "{{ setup_docker_marker_file_win }}"
+      register: setup_docker_marker
+
+    - name: Look for an existing Docker installation (docker in the PATH or Docker Desktop)
+      when: not setup_docker_marker.stat.exists
+      ansible.windows.win_shell: |
+        if ((Get-Command docker -ErrorAction SilentlyContinue) -or
+            (Test-Path "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe")) { exit 0 } else { exit 1 }
+      register: setup_docker_existing
+      changed_when: false
+      failed_when: false
+
+    - name: Write the marker file (Docker is not installed yet)
+      when:
+        - setup_docker_existing is not skipped
+        - setup_docker_existing.rc != 0
+      block:
+        - name: Create the folder of the marker file
+          ansible.windows.win_file:
+            path: "{{ setup_docker_marker_file_win | ansible.builtin.win_dirname }}"
+            state: directory
+
+        - name: Write the marker file
+          ansible.windows.win_copy:
+            dest: "{{ setup_docker_marker_file_win }}"
+            content: "{{ setup_docker_marker_content }}"
+
+- name: Install Docker
+  ansible.builtin.include_role:
+    name: docker
+    tasks_from: install.yml

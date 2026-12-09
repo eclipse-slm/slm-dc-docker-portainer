@@ -1,0 +1,19 @@
+---
+# Prepares the host like the scenario container, then installs Docker CE with the role docker (as an administrator or
+# another tool would have done before the capability) and starts a container that does not belong to the capability.
+- name: Prepare like the scenario container
+  ansible.builtin.import_playbook: ../container/prepare.yml
+
+- name: Install Docker before the capability
+  hosts: ssh
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Install Docker with the role docker
+      ansible.builtin.include_role:
+        name: docker
+        tasks_from: install.yml
+
+    - name: Start a container that does not belong to the capability
+      ansible.builtin.command: docker run -d --name preexisting --restart always busybox:1.37 sleep infinity
+      changed_when: true

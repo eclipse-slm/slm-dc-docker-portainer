@@ -122,6 +122,15 @@
       ansible.builtin.assert:
         that: not portainer_dir.stat.exists
 
+    - name: Read the marker file of the Docker installation
+      ansible.builtin.stat:
+        path: /var/lib/slm/docker-portainer/docker-installed-by-capability
+      register: docker_marker
+
+    - name: The marker file is removed
+      ansible.builtin.assert:
+        that: not docker_marker.stat.exists
+
     - name: Read the INPUT chain
       ansible.builtin.command: iptables -S INPUT
       register: input_chain

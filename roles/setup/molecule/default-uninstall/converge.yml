@@ -11,6 +11,6 @@
 
     - name: "Include docker - uninstall"
       ansible.builtin.include_role:
-        name: "docker"
-        tasks_from: uninstall.yml
+        name: "setup"
+        tasks_from: uninstall_docker.yml
 

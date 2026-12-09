@@ -1,0 +1,59 @@
+---
+# Container scenario "Docker preinstalled": Docker CE is on the host before the capability (installed in prepare.yml
+# with the role docker, plus a running container that does not belong to the capability). install.yml must not mark
+# Docker as installed by the capability, and uninstall.yml must remove Portainer but keep Docker and the other
+# container. This is also the state of hosts installed with capability versions that did not write the marker yet.
+# Same platform setup as the scenario container (Dockerfile, privileged systemd container, Docker in Docker), e.g.
+#   MOLECULE_IMAGE=debian:13 MOLECULE_PLATFORM_NAME=debian13 molecule test -s container-docker-preinstalled
+# CI: .github/workflows/molecule.yml.
+dependency:
+  name: galaxy
+  enabled: false
+
+driver:
+  name: docker
+
+platforms:
+  - name: "${MOLECULE_PLATFORM_NAME:-ubuntu2404}"
+    image: "${MOLECULE_IMAGE:-ubuntu:24.04}"
+    dockerfile: ../container/Dockerfile.j2
+    pre_build_image: false
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    tmpfs:
+      - /run
+      - /tmp
+      - /var/lib/containerd:exec
+      - /var/lib/docker:exec
+    override_command: false
+    groups:
+      - ssh
+
+ansible:
+  env:
+    ANSIBLE_FORCE_COLOR: "1"
+  executor:
+    args:
+      ansible_playbook:
+        - -e
+        - "@${MOLECULE_SCENARIO_DIRECTORY}/../container/extra-vars.yml"
+        - -e
+        - molecule_docker_preinstalled=true
+  playbooks:
+    prepare: prepare.yml
+    converge: ../../install.yml
+    verify: ../container/verify.yml
+    side_effect: side_effect.yml
+
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - verify
+    - side_effect
+    - destroy

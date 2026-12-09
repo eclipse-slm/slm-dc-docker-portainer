@@ -1,0 +1,65 @@
+---
+# Runs uninstall.yml (the UNINSTALL action) on the host whose Docker was installed before the capability and verifies
+# that Portainer is removed while Docker and the other container are kept.
+- name: Uninstall
+  ansible.builtin.import_playbook: ../../uninstall.yml
+
+- name: Verify uninstall
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the Portainer folder
+      ansible.builtin.stat:
+        path: /opt/portainer
+      register: portainer_dir
+
+    - name: The Portainer folder is removed
+      ansible.builtin.assert:
+        that: not portainer_dir.stat.exists
+
+    - name: Read the containers of the compose project portainer
+      ansible.builtin.command: docker ps -a -q --filter label=com.docker.compose.project=portainer
+      register: portainer_containers
+      changed_when: false
+
+    - name: The Portainer container is removed
+      ansible.builtin.assert:
+        that: portainer_containers.stdout_lines | length == 0
+
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: docker-ce, docker-ce-cli and containerd.io are still installed
+      ansible.builtin.assert:
+        that: "['docker-ce', 'docker-ce-cli', 'containerd.io'] | difference(ansible_facts.packages.keys()) | length == 0"
+        fail_msg: "removed: {{ ['docker-ce', 'docker-ce-cli', 'containerd.io'] | difference(ansible_facts.packages.keys()) }}"
+
+    - name: Read the service state
+      ansible.builtin.systemd_service:
+        name: docker
+      register: docker_service
+
+    - name: Service docker is still active and enabled
+      ansible.builtin.assert:
+        that:
+          - docker_service.status.ActiveState == "active"
+          - docker_service.status.UnitFileState == "enabled"
+
+    - name: Read the state of the container that does not belong to the capability
+      ansible.builtin.command: docker inspect --format '{{ '{{' }}.State.Status{{ '}}' }}' preexisting
+      register: preexisting_container
+      changed_when: false
+
+    - name: The other container still runs
+      ansible.builtin.assert:
+        that: preexisting_container.stdout == "running"
+
+    - name: Read the marker file of the Docker installation
+      ansible.builtin.stat:
+        path: /var/lib/slm/docker-portainer/docker-installed-by-capability
+      register: docker_marker
+
+    - name: No marker file was written
+      ansible.builtin.assert:
+        that: not docker_marker.stat.exists

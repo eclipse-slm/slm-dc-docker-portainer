@@ -1,12 +1,22 @@
 ---
 # After install.yml: Docker CE is installed, the daemon runs and is enabled, Portainer runs and accepts the admin
 # password of the INSTALL action on the service port; the data folder and the password file of Portainer have the
-# modes 0755 / 0644.
+# modes 0755 / 0644. The marker file that lets the uninstall remove Docker exists if the install installed Docker and
+# is absent if Docker was on the host before (molecule_docker_preinstalled, scenario container-docker-preinstalled).
 - name: Verify install
   hosts: ssh
   gather_facts: false
   become: true
   tasks:
+    - name: Read the marker file of the Docker installation
+      ansible.builtin.stat:
+        path: /var/lib/slm/docker-portainer/docker-installed-by-capability
+      register: docker_marker
+
+    - name: The marker file exists only if the install installed Docker
+      ansible.builtin.assert:
+        that: docker_marker.stat.exists != (molecule_docker_preinstalled | default(false) | bool)
+
     - name: Read the installed packages
       ansible.builtin.package_facts:
 

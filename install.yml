@@ -4,10 +4,11 @@
   gather_facts: true
   become: true
   tasks:
+    # installs Docker unless it is already on the host, and records whether it did (see roles/setup/tasks/install_docker.yml)
     - name: "Include docker - install"
       ansible.builtin.include_role:
-        name: "docker"
-        tasks_from: install.yml
+        name: "setup"
+        tasks_from: install_docker.yml
 
     - name: "Include portainer - install"
       ansible.builtin.include_role:
