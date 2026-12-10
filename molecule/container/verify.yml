@@ -1,7 +1,7 @@
 ---
 # After install.yml: Docker CE is installed, the daemon runs and is enabled, Portainer runs and accepts the admin
 # password of the INSTALL action on the service port; the data folder and the password file of Portainer have the
-# modes 0755 / 0644. The marker file that lets the uninstall remove Docker exists if the install installed Docker and
+# modes 0700 / 0600 (also on a host with an older install, scenario container-docker-preinstalled). The marker file that lets the uninstall remove Docker exists if the install installed Docker and
 # is absent if Docker was on the host before (molecule_docker_preinstalled, scenario container-docker-preinstalled).
 - name: Verify install
   hosts: ssh
@@ -76,11 +76,11 @@
         - /opt/portainer/data/password
       register: portainer_files
 
-    - name: Data folder has mode 0755, password file has mode 0644
+    - name: Data folder has mode 0700, password file has mode 0600
       ansible.builtin.assert:
         that:
-          - portainer_files.results[0].stat.mode == '0755'
-          - portainer_files.results[1].stat.mode == '0644'
+          - portainer_files.results[0].stat.mode == '0700'
+          - portainer_files.results[1].stat.mode == '0600'
         fail_msg: "{{ portainer_files.results | map(attribute='stat.mode') | list }}"
 
     - name: Read the INPUT chain
