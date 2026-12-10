@@ -20,24 +20,20 @@
         portainer_password_file_path: "{{ portainer_password_file_path_linux }}"
         portainer_local_endpoint_url: "{{ portainer_local_endpoint_url_linux }}"
 
-    - name: "Get stat of portainer's data folder"
-      ansible.builtin.stat:
-        path: "{{ portainer_password_file_path }}/data"
-      register: stat_data_folder
-
+    # The data folder holds the admin password in plain text and portainer.db, Portainer (root in the container) is
+    # the only reader: the mode is set on every run, so hosts installed before keep no wider mode (no recurse, which
+    # would also change the files of Portainer)
     - name: "Create portainer's data folder"
-      when: not stat_data_folder.stat.exists
       ansible.builtin.file:
         path: "{{ portainer_password_file_path }}/data"
         state: directory
-        mode: "0755"
-        recurse: yes
+        mode: "0700"
 
     - name: "Copy password file"
       ansible.builtin.template:
         src: portainer_password.j2
         dest: "{{ portainer_password_file_path }}/data/password"
-        mode: "0644"
+        mode: "0600"
 
     - name: docker-compose up
       community.docker.docker_compose_v2:
